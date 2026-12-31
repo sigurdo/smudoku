@@ -19,7 +19,11 @@ Persistence.service = (next) ->
   (data) ->
     next(data)
     stateJson = JSON.stringify State
-    location.hash = "#" + window.btoa encodeURIComponent stateJson
+    if _.every(State.board, (sq) -> sq is "")
+      # Nothing worth sharing, so keep the URL clean. Setting location.hash to "" would leave a "#" behind.
+      window.history.replaceState null, "", location.pathname + location.search
+    else
+      location.hash = "#" + window.btoa encodeURIComponent stateJson
     window.localStorage.setItem("state", stateJson)
 
 Persistence.loadState = ->

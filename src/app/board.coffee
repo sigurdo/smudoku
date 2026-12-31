@@ -103,10 +103,6 @@ generateNew = (min, max) ->
     if tmp[0] > numCleared then [numCleared, clearedBoard] = tmp
   clearedBoard
 
-isInvalid = (board, i) ->
-  if board[i].length isnt 1 then return false
-  _.any peers[i], (j) => j isnt i and board[j] is board[i]
-
 module.exports =
   sameRow: sameRow
   sameCol: sameCol
@@ -116,4 +112,3 @@ module.exports =
   peers: peers
   solve: solve
   generateNew: generateNew
-  isInvalid: isInvalid

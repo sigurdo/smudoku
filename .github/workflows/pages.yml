@@ -1,0 +1,49 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # node-sass 3 and gulp 3 don't work on modern Node versions.
+          node-version: 6.17.1
+      - run: npm install
+      - run: npm run build
+      - name: Check that the stylesheet was built
+        # The build exits successfully even when compiling the styles fails.
+        run: grep -qF '.sudoku-nums .num' dist/main.js
+      - name: Give main.js a new URL for every version
+        # Otherwise browsers can combine a new index.html with an old cached main.js.
+        run: |
+          sed -i "s/main\.js/main.js?v=$GITHUB_SHA/" dist/index.html
+          grep -qF "main.js?v=$GITHUB_SHA" dist/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  # A separate job, so that a failed deploy can be re-run without uploading the site twice.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

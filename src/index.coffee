@@ -17,6 +17,7 @@ Log         = require './app/log.coffee'
 History     = require './app/history.coffee'
 View        = require './app/view.coffee'
 Timer       = require './app/timer.coffee'
+Theme       = require './app/theme.coffee'
 Persistence = require './app/persistence.coffee'
 
 # Add needed services to event emitter before we start adding handlers.
@@ -26,6 +27,7 @@ Events.addService History.service
 Events.addService Persistence.service
 
 View.registerEvents()
+Theme.load()
 
 if not Persistence.loadState() then Events.emit type: "game:new", historical: true
 Timer.start()

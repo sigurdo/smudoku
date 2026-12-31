@@ -5,6 +5,7 @@ Events  = require './events.coffee'
 History = require './history.coffee'
 Board   = require './board.coffee'
 Timer   = require './timer.coffee'
+Theme   = require './theme.coffee'
 
 registerEvents = () ->
   Events.addHandler "game:num", (e) ->
@@ -34,7 +35,9 @@ registerEvents = () ->
     Timer.reset()
 
   Events.addHandler "game:solve", ->
-    State.board = Board.solve(State.board)
+    solved = Board.solve(State.board)
+    if not solved then return # the board contains a conflict, so leave it as it is
+    State.board = solved
     State.lockedSquares = (i for v, i in State.board when v.length == 1)
     Timer.reset()
 
@@ -46,28 +49,23 @@ registerEvents = () ->
   Events.addHandler "game:genchanged", (e) -> State.squaresToGenerate = parseInt(e.value, 10)
   Events.addHandler "game:clearstorage", ->
     window.localStorage.clear()
+    Theme.load()
     Events.emit type: "game:clear"
     History.clear()
+  Events.addHandler "game:theme", -> Theme.next()
 
 renderSquare = (val, index) ->
   classes = ".square"
-  selected = State.selected
-  if selected?
-    if index is selected then classes += ".sel" else if Board.sameUnit(index, selected) then classes += ".rel"
-  if Board.isInvalid(State.board, index) then classes += ".invalid"
+  if index is State.selected then classes += ".sel"
   if index in State.lockedSquares then classes += ".locked"
   h ".square-border", { onclick: -> Events.emit type: "game:square", value: index },
     h(classes,
       if val.length is 1 then val else h(".mininum", if i in val then i else " ") for i in "123456789")
 
 renderNum = (n) ->
-  selected = if State.selected? then State.board[State.selected] else ""
-  classes = ".num"
-  if n in selected
-    classes += ".sel"
   leftev = type: "game:num", value: n, historical: true
   rightev = _.merge all: true, leftev
-  doubleButton n, leftev, rightev, n, classes
+  doubleButton n, leftev, rightev, n, ".num"
 
 extraToolMenu = ->
   filled = (x for x in State.board when x.length == 1).length
@@ -80,8 +78,8 @@ extraToolMenu = ->
     h ".info", [
       h "div", "copy url to save puzzles"
       h "div", "hover over buttons for help"
-      h "a", { href: "https://github.com/luketurner/sudoku/issues" }, "bug report / feedback"]
-    h ".info.two", [
+      h "div", h("span.clickable", { title: "switch between system, light and dark", onclick: -> Events.emit type: "game:theme" }, "theme: #{Theme.current()}")]
+    h ".info", [
       h "div", "filled #{filled} / guessed #{guessed} / empty #{empty}"
       h "div", [
         "generate "
@@ -91,11 +89,12 @@ extraToolMenu = ->
           max: 75
           value: State.squaresToGenerate,
           onchange: (e) -> Events.emit type: "game:genchanged", value: e.target.value
-        " squares"]]]
+        " squares"]
+      h "div", h("span.clickable", { title: "empty the whole board (can be undone)", onclick: -> Events.emit type: "game:clear", historical: true }, "clear board")]]
 
 infoText = ->
   toolText = "#{if State.showExtraTools then "hide" else "show"} advanced tools"
-  [h "a", { href: "http://github.org/luketurner/sudoku" }, "s\u03BCdoku v1.0.1"
+  [h "a", { href: "https://github.com/sigurdo/smudoku" }, "s\u03BCdoku v1.0.1"
    h "div", ["elapsed ", h("span#game-timer", "00:00")]
    h "div", h("span.clickable", { onclick: -> Events.emit type: "game:toolmenu" }, toolText)]
 

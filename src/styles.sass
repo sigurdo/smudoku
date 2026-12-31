@@ -1,15 +1,34 @@
-$text-color: rgb(75, 75, 75)
-$bg: #eee
-$bg-sel: rgb(240, 240, 210)
-$bg-rel: darken($bg, 5%)
-$bg-invalid: pink
-$bg-btn: lighten($bg, 10%)
-$bg-num-rel: lighten($bg-rel, 10%)
-$bg-num-sel: lighten($bg-sel, 5%)
-$border: #777
-$border-dark: darken($border, 25%)
-$fg: rgb(75, 75, 200)
-$fg-locked: $text-color
+// The whole design is strictly black and white, inverted in dark mode.
+// Dark mode follows the system unless data-theme (see theme.coffee) says otherwise.
+$fg: var(--fg)
+$bg: var(--bg)
+
+@mixin dark-colors()
+  --fg: #fff
+  --bg: #000
+  color-scheme: dark
+
+html
+  --fg: #000
+  --bg: #fff
+  color-scheme: light
+  background-color: $bg
+  height: 100%
+
+// Centers the app and only scrolls when it really doesn't fit.
+body
+  display: flex
+  box-sizing: border-box
+  min-height: 100%
+  margin: 0
+  padding: 4px 0
+
+@media (prefers-color-scheme: dark)
+  html:not([data-theme="light"])
+    @include dark-colors
+
+html[data-theme="dark"]
+  @include dark-colors
 
 @mixin glyph-font()
   font-family: 'icomoon'
@@ -45,8 +64,10 @@ $fg-locked: $text-color
 
   #app
     width: $width
-    margin: $sq-width auto
-    color: $text-color
+    flex-shrink: 0
+    margin: auto
+    color: $fg
+    background-color: $bg
     font-weight: 400
     font-family: Arial,sans-serif
     user-select: none
@@ -66,12 +87,16 @@ $fg-locked: $text-color
 
   *
     box-sizing: border-box
+    outline-color: $fg
+    -webkit-tap-highlight-color: transparent
 
   input.micro
     display: inline-block
     font-size: inherit
     width: 4em
-    border: 1px solid $border
+    color: $fg
+    background-color: $bg
+    border: 1px solid $fg
     border-radius: 3px
     text-align: center
 
@@ -82,7 +107,6 @@ $fg-locked: $text-color
       font-size: $sq-width/3
       width: $sq-width * 1.5
       height: $sq-width
-      color: lighten($text-color, 10%)
     .info
       display: inline-block
       text-align: center
@@ -99,18 +123,22 @@ $fg-locked: $text-color
 
 
   button
-    color: $text-color
+    color: $fg
     cursor: pointer
-    border: 1px solid $border
+    border: 1px solid $fg
     border-radius: 4px
-    background-color: $bg-btn
+    background-color: $bg
     display: inline-block
     text-transform: uppercase
 
+  // The grid lines are the foreground color showing between the squares:
+  // 1px between squares, 3px between the 3x3 boxes and around the board.
   .sudoku-board
+    margin-top: $sq-width/4
+    box-shadow: 0 0 0 3px $fg
     .square-border
       display: inline-flex
-      background-color: $border
+      background-color: $fg
       width: $sq-width
       height: $sq-width
       vertical-align: middle
@@ -123,61 +151,52 @@ $fg-locked: $text-color
         flex-wrap: wrap
         background-color: $bg
         color: $fg
-        width: $sq-width - 2
-        height: $sq-width - 2
-        margin: 1px
+        width: $sq-width - 1
+        height: $sq-width - 1
         cursor: default
-        &.sel
-          background-color: $bg-sel
-        &.rel
-          background-color: $bg-rel
-        &.invalid
-          background-color: $bg-invalid
         &.locked
-          color: $fg-locked
+          font-weight: bold
+        &.sel
+          box-shadow: inset 0 0 0 4px $fg
         .mininum
           font-size: $sq-width/4
           width: $sq-width/3 - 1
           height: $sq-width/3 - 1
+      // Right edge of a box
       &:nth-child(9n+3), &:nth-child(9n+6)
         .square
           width: $sq-width - 3
-          margin-right: 2px
-      &:nth-child(0n+19), &:nth-child(0n+20), &:nth-child(0n+21),
-      &:nth-child(0n+22), &:nth-child(0n+23), &:nth-child(0n+24),
-      &:nth-child(0n+25), &:nth-child(0n+26), &:nth-child(0n+27),
-      &:nth-child(0n+46), &:nth-child(0n+47), &:nth-child(0n+48),
-      &:nth-child(0n+49), &:nth-child(0n+50), &:nth-child(0n+51),
-      &:nth-child(0n+52), &:nth-child(0n+53), &:nth-child(0n+54)
+      &:nth-child(9n)
+        .square
+          width: $sq-width
+      // Bottom edge of a box
+      &:nth-child(n+19):nth-child(-n+27), &:nth-child(n+46):nth-child(-n+54)
         .square
           height: $sq-width - 3
-          margin-bottom: 2px
+      &:nth-child(n+73)
+        .square
+          height: $sq-width
 
   .sudoku-nums
+    margin-top: $sq-width/3
     .num
       display: inline-flex
       align-items: center
       justify-content: center
       font: $sq-width/2 Calibri,Tahoma,Arial,sans
-      //background-color: #cccccc
-      //border: 1px solid black
       width: $sq-width
       height: $sq-width
       padding: 0
-      &:hover
-        background-color: $bg-num-rel
-      &.sel
-        background-color: $bg-num-sel
 
-
-@media (min-width: 495px)
+// The breakpoints leave room for the 3px line around the board.
+@media (min-width: 501px)
   body
     @include app(495px)
 
-@media (max-width: 495px) and (min-width: 405px)
+@media (max-width: 501px) and (min-width: 411px)
   body
     @include app(405px)
 
-@media (max-width: 405px)
+@media (max-width: 411px)
   body
     @include app(315px)
